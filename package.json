@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.2",
-    "aws-cdk-lib": "^2.195.0",
+    "aws-cdk-lib": "^2.240.0",
     "cdk-nag": "^2.35.69",
     "constructs": "^10.4.2",
     "hono": "^4.11.4",
