@@ -75,7 +75,9 @@ export class GrafanaMcpHttpProxy {
       try {
         console.log(`Connection attempt ${i + 1}/${maxRetries} to ${this.mcpServerUrl}`);
         
-        // Try to connect to the streamable-http endpoint with POST only
+        // Send a dummy POST to check if the server process is listening.
+        // We intentionally omit the Mcp-Session-Id header because no session
+        // has been established yet — this is purely a liveness probe.
         const response = await fetch(`${this.mcpServerUrl}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -84,7 +86,12 @@ export class GrafanaMcpHttpProxy {
         
         console.log(`Response status: ${response.status} ${response.statusText}`);
         
-        if (response.ok) {
+        // HTTP 400 "Invalid session ID" is expected and means the server is
+        // up and processing requests. Streamable HTTP requires a valid
+        // Mcp-Session-Id header (issued during `initialize`), so any request
+        // without one is rejected with 400 — but that still proves the
+        // server is alive and ready to accept real MCP traffic.
+        if (response.ok || response.status === 400) {
           console.log('MCP server is ready!');
           return;
         } else {
@@ -92,6 +99,7 @@ export class GrafanaMcpHttpProxy {
           console.log(`Response body: ${errorText.substring(0, 500)}`);
         }
       } catch (error) {
+        // fetch failed / ECONNREFUSED — server not yet listening
         console.log(`Connection attempt ${i + 1} failed:`, error instanceof Error ? error.message : error);
       }
       await new Promise(resolve => setTimeout(resolve, retryDelay));
@@ -99,17 +107,26 @@ export class GrafanaMcpHttpProxy {
     throw new Error('MCP server failed to start');
   }
 
-  async handleMcpRequest(requestBody: any): Promise<Response> {
+  async handleMcpRequest(requestBody: any, incomingHeaders?: Record<string, string>): Promise<Response> {
     await this.initializeMcpServer();
 
     console.log(`Forwarding request to MCP server:`, requestBody);
 
+    // Build headers for the internal MCP server request.
+    // Streamable HTTP requires Mcp-Session-Id on all requests after initialize,
+    // so we must forward it from the incoming client request.
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (incomingHeaders?.['mcp-session-id']) {
+      headers['mcp-session-id'] = incomingHeaders['mcp-session-id'];
+      console.log(`Forwarding Mcp-Session-Id: ${headers['mcp-session-id']}`);
+    }
+
     try {
       const response = await fetch(`${this.mcpServerUrl}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify(requestBody),
       });
 

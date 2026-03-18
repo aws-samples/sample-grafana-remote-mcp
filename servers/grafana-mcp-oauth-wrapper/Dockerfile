@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y curl wget && \
     rm -rf /var/lib/apt/lists/*
 
 # Download and install Grafana MCP server binary
-RUN wget https://github.com/grafana/mcp-grafana/releases/latest/download/mcp-grafana_Linux_x86_64.tar.gz -O /tmp/mcp-grafana.tar.gz && \
+RUN wget https://github.com/grafana/mcp-grafana/releases/download/v0.8.2/mcp-grafana_Linux_x86_64.tar.gz -O /tmp/mcp-grafana.tar.gz && \
     tar -xzf /tmp/mcp-grafana.tar.gz -C /tmp && \
     mv /tmp/mcp-grafana /usr/local/bin/mcp-grafana && \
     chmod +x /usr/local/bin/mcp-grafana && \

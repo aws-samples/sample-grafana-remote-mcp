@@ -86,7 +86,16 @@ app.post(`${basePath}/`, async (c) => {
     const body = await c.req.json();
     console.log(`Received request body:`, body);
     console.log(`Request headers:`, c.req.header());
-    const response = await grafanaProxy.handleMcpRequest(body);
+
+    // Collect MCP-relevant headers to forward to the internal server.
+    // Mcp-Session-Id is required by Streamable HTTP for all post-initialize requests.
+    const mcpHeaders: Record<string, string> = {};
+    const sessionId = c.req.header('mcp-session-id');
+    if (sessionId) {
+      mcpHeaders['mcp-session-id'] = sessionId;
+    }
+
+    const response = await grafanaProxy.handleMcpRequest(body, mcpHeaders);
     return response;
   } catch (error) {
     console.error('MCP request error:', error);
