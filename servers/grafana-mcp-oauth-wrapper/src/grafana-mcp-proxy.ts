@@ -80,7 +80,7 @@ export class GrafanaMcpProxy extends EventEmitter {
     this.isInitialized = true;
   }
 
-  async handleMcpRequest(request: any): Promise<Response> {
+  async handleMcpRequest(request: any, _incomingHeaders?: Record<string, string>): Promise<Response> {
     await this.initializeMcpServer();
 
     if (!this.mcpProcess?.stdin) {
